@@ -334,6 +334,7 @@ class BitcoinApi implements AbstractBitcoinApi {
       'witness_v0_keyhash': 'v0_p2wpkh',
       'witness_v0_scripthash': 'v0_p2wsh',
       'witness_v1_taproot': 'v1_p2tr',
+      'witness_v2_p2tsh': 'v2_p2tsh',
       'nonstandard': 'nonstandard',
       'multisig': 'multisig',
       'anchor': 'anchor',

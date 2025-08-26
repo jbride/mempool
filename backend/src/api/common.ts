@@ -281,6 +281,10 @@ export class Common {
           }
         }
       }
+      if (vin.prevout?.scriptpubkey_type === 'v2_p2tsh' && vin.witness?.length) {
+        // JA Bride: TODO: implement
+        return true;
+      }
       // TODO: other bad-witness-nonstandard cases
     }
 
@@ -611,6 +615,7 @@ export class Common {
               }
             }
           } break;
+          case 'v2_p2tsh': flags |= TransactionFlags.p2tsh; break;
         }
       } else {
         // no prevouts, optimistically check witness-bearing inputs
@@ -625,7 +630,7 @@ export class Common {
       }
 
       // sighash flags
-      if (vin.prevout?.scriptpubkey_type === 'v1_p2tr') {
+      if (vin.prevout?.scriptpubkey_type === 'v1_p2tr' || vin.prevout?.scriptpubkey_type === 'v2_p2tsh') {
         flags |= this.setSchnorrSighashFlags(flags, vin.witness);
       } else if (vin.witness) {
         flags |= this.setSegwitSighashFlags(flags, vin.witness);
@@ -668,6 +673,7 @@ export class Common {
         case 'v0_p2wpkh': flags |= TransactionFlags.p2wpkh; break;
         case 'v0_p2wsh': flags |= TransactionFlags.p2wsh; break;
         case 'v1_p2tr': flags |= TransactionFlags.p2tr; break;
+        case 'v2_p2tsh': flags |= TransactionFlags.p2tsh; break;
         case 'op_return': flags |= TransactionFlags.op_return; break;
       }
       if (vout.scriptpubkey_address) {

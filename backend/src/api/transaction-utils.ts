@@ -249,6 +249,13 @@ class TransactionUtils {
         vin.inner_witnessscript_asm = this.convertScriptSigAsm(witnessScript);
       }
     }
+
+    if (vin.prevout.scriptpubkey_type === 'v2_p2tsh' && vin.witness) {
+      const witnessScript = this.witnessToP2TSHScript(vin.witness);
+      if (witnessScript !== null) {
+        vin.inner_witnessscript_asm = this.convertScriptSigAsm(witnessScript);
+      }
+    }
   }
 
   public convertScriptSigAsm(hex: string): string {
@@ -338,6 +345,45 @@ class TransactionUtils {
     if (hasAnnex && witness.length < 3) return null;
     const positionOfScript = hasAnnex ? witness.length - 3 : witness.length - 2;
     return witness[positionOfScript];
+  }
+
+  public witnessToP2TSHScript(witness: string[]): string | null {
+    // For P2TSH script-path spending, we need at least:
+    // - Control block (1 element)
+    // - Script (1 element) 
+    // - At least one witness element for the script (1 element)
+    // - Optional annex (if present)
+    if (witness.length < 3) return null;
+    
+    // Check for optional annex (last element starting with 0x50)
+    const hasAnnex = witness[witness.length - 1].substring(0, 2) === '50';
+    
+    // If annex is present, we need at least 4 elements total
+    if (hasAnnex && witness.length < 4) return null;
+    
+    // The control block is the first element in the witness stack
+    const controlBlock = witness[0];
+    
+    // Validate control block structure
+    if (controlBlock.length < 2) return null; // At least 1 byte control + some data
+    
+    // Parse control byte (first byte of control block)
+    const controlByte = parseInt(controlBlock.substring(0, 2), 16);
+    
+    // For P2TSH, the parity bit should always be 1 (no key path spend)
+    if ((controlByte & 0x01) !== 0x01) return null;
+    
+    // Calculate Merkle path length: (control block length - 1) / 32
+    // Control block is 1 byte control + 32*m bytes Merkle path
+    const controlBlockBytes = controlBlock.length / 2; // Convert hex to bytes
+    const merklePathLength = (controlBlockBytes - 1) / 32;
+    
+    // Validate that the control block has the correct structure
+    if (merklePathLength < 0 || merklePathLength !== Math.floor(merklePathLength)) return null;
+    
+    // The script is the second element (after control block, before optional annex)
+    const scriptPosition = 1;
+    return witness[scriptPosition];
   }
 
   // calculate the most parsimonious set of prioritizations given a list of block transactions
@@ -430,6 +476,7 @@ class TransactionUtils {
       'witness_v0_keyhash': 'v0_p2wpkh',
       'witness_v0_scripthash': 'v0_p2wsh',
       'witness_v1_taproot': 'v1_p2tr',
+      'witness_v2_p2tsh': 'v2_p2tsh',
       'nonstandard': 'nonstandard',
       'multisig': 'multisig',
       'anchor': 'anchor',
