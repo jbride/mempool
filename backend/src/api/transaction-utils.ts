@@ -250,8 +250,8 @@ class TransactionUtils {
       }
     }
 
-    if (vin.prevout.scriptpubkey_type === 'v2_p2tsh' && vin.witness) {
-      const witnessScript = this.witnessToP2TSHScript(vin.witness);
+    if (vin.prevout.scriptpubkey_type === 'v2_p2mr' && vin.witness) {
+      const witnessScript = this.witnessToP2MRScript(vin.witness);
       if (witnessScript !== null) {
         vin.inner_witnessscript_asm = this.convertScriptSigAsm(witnessScript);
       }
@@ -347,8 +347,8 @@ class TransactionUtils {
     return witness[positionOfScript];
   }
 
-  public witnessToP2TSHScript(witness: string[]): string | null {
-    // For P2TSH script-path spending, we need at least:
+  public witnessToP2MRScript(witness: string[]): string | null {
+    // For P2MR script-path spending, we need at least:
     // - Control block (1 element)
     // - Script (1 element) 
     // - At least one witness element for the script (1 element)
@@ -370,7 +370,7 @@ class TransactionUtils {
     // Parse control byte (first byte of control block)
     const controlByte = parseInt(controlBlock.substring(0, 2), 16);
     
-    // For P2TSH, the parity bit should always be 1 (no key path spend)
+    // For P2MR, the parity bit should always be 1 (no key path spend)
     if ((controlByte & 0x01) !== 0x01) return null;
     
     // Calculate Merkle path length: (control block length - 1) / 32
@@ -476,7 +476,7 @@ class TransactionUtils {
       'witness_v0_keyhash': 'v0_p2wpkh',
       'witness_v0_scripthash': 'v0_p2wsh',
       'witness_v1_taproot': 'v1_p2tr',
-      'witness_v2_p2tsh': 'v2_p2tsh',
+      'witness_v2_p2mr': 'v2_p2mr',
       'nonstandard': 'nonstandard',
       'multisig': 'multisig',
       'anchor': 'anchor',
